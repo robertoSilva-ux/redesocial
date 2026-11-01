@@ -124,7 +124,11 @@
 
   async function createComment(form) {
     if (form.dataset.pending === '1') return;
-    const field = form.querySelector('input[name="content"]');
+    // `input` no card do feed, `textarea` na página do post: aceitar os dois é
+    // o que permite o mesmo handler servir às duas telas (antes, `field` vinha
+    // `null` na página do post e o submit morria num TypeError silencioso).
+    const field = form.querySelector('input[name="content"], textarea[name="content"]');
+    if (!field) return;
     const text = field.value.trim();
     if (!text) return;
 
@@ -146,12 +150,20 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const comment = await res.json();
 
-      const article = form.closest('article');
-      const list = article?.querySelector('[data-comment-list]');
-      if (list) list.appendChild(renderComment(comment));
+      // O escopo é o ancestral que representa o POST, não uma tag: no feed é o
+      // `<article data-post-id>`, na página do post é a `<main data-post-id>`
+      // (o contador de comentários fica fora da <section> da lista lá).
+      const escopo = form.closest('[data-post-id]');
+      const list = escopo?.querySelector('[data-comment-list]');
+      if (list) {
+        // O aviso "nenhum comentário ainda" é estado vazio do servidor: sai no
+        // primeiro comentário, senão fica mentindo ao lado da lista preenchida.
+        escopo.querySelector('[data-comment-empty]')?.remove();
+        list.appendChild(renderComment(comment));
+      }
 
       field.value = '';
-      bumpCounter(article, +1);
+      bumpCounter(escopo, +1);
     } catch (err) {
       showError(
         form,

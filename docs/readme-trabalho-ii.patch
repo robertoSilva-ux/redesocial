@@ -1,0 +1,71 @@
+--- a/README.md
++++ b/README.md
+@@ -8,6 +8,12 @@
+ 
+ Ver o schema completo em [`prisma/schema.prisma`](prisma/schema.prisma).
+ 
++> **Trabalho II (entrega 04/02/2026).** As 10 atividades do enunciado estão implementadas: curtidas em
++> posts e em comentários, comentários com edição, múltiplas fotos com carrossel, feed com scroll
++> infinito, atualização otimista, comentários ordenáveis por curtidas e contador de novidades desde o
++> último acesso. O mapa **item → arquivo → teste** está em [`docs/ENTREGA.md`](docs/ENTREGA.md) e o
++> roteiro da gravação de 15 min em [`docs/GRAVACAO.md`](docs/GRAVACAO.md).
++
+ ## Rodando
+ 
+ ```bash
+@@ -45,6 +51,22 @@
+ | `POST /posts` | cria post (`{ authorId, content, tags?: string[] }`) | **1:N** (`connect`) + **N:N** (`connectOrCreate`) na mesma escrita |
+ | `GET /posts/:id` | post com autor e tags | `include` |
+ 
++### Rotas do Trabalho II (todas autenticadas por sessão)
++
++| Método | Rota | O que faz |
++| --- | --- | --- |
++| `POST` / `DELETE` | `/posts/:id/like` | alterna a curtida do usuário logado no post |
++| `POST` / `GET` | `/posts/:id/comments` | cria e lista comentários (JSON; fragmento HTML quando o cliente pede) |
++| `PATCH` | `/comments/:id` | edita o próprio comentário (`requireOwnComment`) |
++| `POST` | `/comments/:id/edit` | mesmo efeito, para o `<form>` quando não há JS |
++| `DELETE` | `/comments/:id` | apaga o próprio comentário |
++| `POST` / `DELETE` | `/comments/:id/like` | alterna a curtida em um comentário |
++| `GET` | `/feed/more?cursor=&limit=` | próximo lote do feed — fragmento HTML + header `X-Next-Cursor` |
++
++`POST /posts` passou a receber `upload.array('images', N)` (uma `PostImage` por arquivo, com `order`).
++As decisões por trás dessas rotas estão nos ADRs 0002 (Like com alvo exclusivo), 0009 (PostImage),
++0010 (fragmento HTML no feed), 0011 (listagem negocia formato) e 0012 (contador de novidades).
++
+ ### Listagens (todas paginadas e ordenáveis — Exercício 2)
+ 
+ Aceitam `?page=&pageSize=&sort=&order=` e devolvem **sempre** o mesmo envelope:
+@@ -86,14 +108,17 @@
+ 
+ src/
+ ├── db.ts                    fábrica de PrismaClient
+-├── users/UserController.ts   create, get, follow, feed (paginado)
++├── users/UserController.ts   create, get, follow, feed (paginado por cursor)
++├── notifications/NotificationController.ts  contador de novidades (lastSeenAt)
+ ├── posts/PostController.ts   create, get, list (paginado), listByTag (paginado)
+-├── comments/CommentController.ts    list (paginado)
++├── comments/CommentController.ts    list, listByPost, create, update, remove
++├── comments/commentListing.ts       ordenação (inclui ?sort=likes)
+ ├── likes/LikeController.ts          list (paginado)
+ ├── profiles/UserProfileController.ts list (paginado)
+ ├── images/ImageController.ts        list (paginado)
+ ├── shared/                   erros de domínio, error handler, asyncHandler, pagination
+ ├── routes.ts, server.ts, index.ts
++└── views/                    EJS: feed, post, partials (postCard, comment, carousel, novidades)
+ 
+ test/
+ ├── globalSetup.ts            aplica as migrations no banco de teste antes da suíte
+@@ -118,9 +143,11 @@
+ 
+ O **porquê** das decisões fica em [`docs/`](docs/README.md), separado do código:
+ 
+-* [`docs/adr/`](docs/adr/README.md) — registros de decisão (contexto, decisão, alternativas descartadas, consequências), do 0001 ao 0008.
++* [`docs/adr/`](docs/adr/README.md) — registros de decisão (contexto, decisão, alternativas descartadas, consequências), do 0001 ao 0012.
+ * [`docs/arquitetura/c4.md`](docs/arquitetura/c4.md) — diagramas C4: contexto, containers e componentes (dois recortes no nível 3).
+ * [`docs/BACKLOG.md`](docs/BACKLOG.md) — o Trabalho II em incrementos, com critério de aceite por cartão.
++* [`docs/ENTREGA.md`](docs/ENTREGA.md) — revisão do enunciado item por item, com os resultados medidos.
++* [`docs/GRAVACAO.md`](docs/GRAVACAO.md) — roteiro da gravação de 15 min e checklist de entrega.
+ 
+ Regra: mudou um módulo ou uma dependência externa, o diagrama muda no **mesmo commit**; decisão nova vira ADR novo (ADR aceito não se edita, se substitui).
+ 

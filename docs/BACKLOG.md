@@ -335,3 +335,37 @@ malformado 400, sem sessão 302, inexistente 404, fallback com redirect e a marc
 | E3a    | `PostImage` novo × reaproveitar `Image`     | define a migração inteira do item 4             | decidida (0009)   |
 | E5a    | fragmento HTML × JSON + template no cliente | duplica ou não o markup do card em dois lugares | decidida (0010)   |
 | E6c    | semântica do primeiro acesso (`lastSeenAt` nulo) | define o que conta como "novidade" para quem nunca entrou | decidida (0012)   |
+
+## E7 — fechamento
+
+| Cartão | Escopo | Estado |
+| --- | --- | --- |
+| E7a | `README.md` da raiz: link para `docs/`, título/seções do Trabalho II | **aguardando o autor** — patch pronto em `docs/readme-trabalho-ii.patch` |
+| E7b | cobertura por item + revisão contra o enunciado | ✅ `docs/ENTREGA.md` |
+| E7c | roteiro da gravação de 15 min + checklist | ✅ `docs/GRAVACAO.md` |
+
+### E7b — revisão contra o enunciado — ✅ concluído em 31/10
+
+`docs/ENTREGA.md` mapeia as 10 atividades obrigatórias para arquivo + teste, os 7 critérios de
+avaliação para evidência, e as 4 perguntas da discussão obrigatória para o ADR que as responde. Os
+números vêm de execução no dia (`165` testes em `17` arquivos, `tsc` limpo, cobertura 92,84% statements
+/ 80,39% branches), não de estimativa.
+
+**O que a revisão encontrou** (e foi corrigido no mesmo incremento): a página do post **não carregava**
+o `feed.js`, então curtir/comentar/editar ali ainda recarregava a página — o critério "UI sem reload"
+só valia no feed. Ao ligar o script apareceram três defeitos encadeados: `createComment` procurava
+`input[name=content]` (a página usa `<textarea>`), o escopo do comentário era `form.closest('article')`
+(a página usa `<section>`), e o aviso "Nenhum comentário ainda" não saía depois do primeiro comentário.
+Todos corrigidos e verificados no navegador na **duas** telas.
+
+A revisão também honestamente declara o que **não** tem prova automatizada: a migração com passo de
+dados (o `test.db` nasce vazio, então o `INSERT ... SELECT` não seleciona nada lá) — foi reproduzida
+numa base descartável com o schema antigo, e o resultado está registrado no `ENTREGA.md`.
+
+### E7c — roteiro da gravação — ✅ concluído em 31/10
+
+`docs/GRAVACAO.md`: 8 blocos com tempo (14 min + folga), cada um como **demonstração** (o que abrir, o
+que mostrar no DevTools, qual frase usar), o preparo de ambiente antes de gravar (incluindo a segunda
+sessão anônima, sem a qual o contador de novidades não tem como ser demonstrado), o checklist de
+entrega e uma tabela de riscos de gravação com a prevenção de cada um.
+

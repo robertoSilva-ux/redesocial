@@ -7,6 +7,9 @@ Este diretório guarda o **porquê** das decisões — o código e o `README.md`
 docs/
 ├── README.md              este índice
 ├── BACKLOG.md             especificação do Trabalho II em incrementos (E0..E7)
+├── ENTREGA.md             revisão do enunciado item por item, com os números medidos
+├── GRAVACAO.md            roteiro da gravação de 15 min + checklist de entrega
+├── readme-trabalho-ii.patch  proposta de mudança no README da raiz (o README é do autor)
 ├── adr/                   Architecture Decision Records (um arquivo por decisão)
 │   ├── README.md          índice, convenção e template
 │   ├── 0001 ... 0012      decisões aceitas
