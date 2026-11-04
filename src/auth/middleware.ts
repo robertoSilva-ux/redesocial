@@ -1,12 +1,25 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { PrismaClient } from '@prisma/client';
-import { parseIdParam, sendError } from '../shared/http.js';
+import { parseIdParam, sendError, wantsJson } from '../shared/http.js';
 
 // AUTENTICAÇÃO ("quem é você?"): só verifica se existe uma sessão válida
 // com um `userId`. Não olha PARA QUAL recurso a requisição é — só se há
 // alguém logado. Toda rota que exige login passa por aqui primeiro.
+/**
+ * AUTENTICAÇÃO ("quem é você?"). Roda antes das rotas que precisam de sessão.
+ *
+ * A resposta depende do cliente, como em todo o resto do projeto (ADR-0004):
+ * navegação recebe `302 /login`; `fetch` recebe `401` com JSON. Antes era
+ * sempre redirect — e o `fetch` de uma sessão expirada seguia o redirect,
+ * recebia a página de login com `200` e estourava no `res.json()`, mostrando
+ * "não foi possível" em vez de "sua sessão expirou".
+ */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.userId) {
+    if (wantsJson(req)) {
+      sendError(req, res, 401, 'Autenticação necessária');
+      return;
+    }
     res.redirect('/login');
     return;
   }

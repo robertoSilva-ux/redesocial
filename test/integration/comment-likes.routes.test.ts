@@ -82,13 +82,16 @@ describe('POST /comments/:id/like (alterna)', () => {
     expect(await prisma.like.count()).toBe(0);
   });
 
-  it('sem sessão redireciona para /login', async () => {
+  it('sem sessão: 401 para o fetch, 302 /login para a navegação', async () => {
     const { comentario } = await cenario();
 
-    const res = await request(app).post(`/comments/${comentario.id}/like`).set(asJson);
+    const fetch = await request(app).post(`/comments/${comentario.id}/like`).set(asJson);
+    const navegacao = await request(app).post(`/comments/${comentario.id}/like`).set('Accept', 'text/html');
 
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/login');
+    expect(fetch.status).toBe(401);
+    expect(fetch.body.error).toMatch(/Autenticação necessária/);
+    expect(navegacao.status).toBe(302);
+    expect(navegacao.headers.location).toBe('/login');
   });
 
   it('comentário inexistente → 404 · id malformado → 400', async () => {

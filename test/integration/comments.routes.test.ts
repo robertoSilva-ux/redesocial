@@ -66,16 +66,22 @@ describe('POST /posts/:id/comments (criar)', () => {
     expect(res.body.authorId).toBe(leitor.userId);
   });
 
-  it('sem sessão redireciona para /login (requireAuth)', async () => {
+  it('sem sessão: 401 JSON para o fetch, 302 /login para o formulário', async () => {
     const { post } = await cenario();
 
-    const res = await request(app)
+    const fetch = await request(app)
       .post(`/posts/${post.id}/comments`)
       .set(asJson)
       .send({ content: 'anônimo' });
+    const formulario = await request(app)
+      .post(`/posts/${post.id}/comments`)
+      .type('form')
+      .send({ content: 'anônimo' });
 
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/login');
+    expect(fetch.status).toBe(401);
+    expect(fetch.body.error).toMatch(/Autenticação necessária/);
+    expect(formulario.status).toBe(302);
+    expect(formulario.headers.location).toBe('/login');
   });
 
   it('conteúdo vazio ou só espaços → 400', async () => {
@@ -206,7 +212,7 @@ describe('DELETE /comments/:id (apagar o próprio)', () => {
     expect(await prisma.comment.findUnique({ where: { id: alheio.commentId } })).not.toBeNull();
   });
 
-  it('sem sessão → 302 /login · inexistente → 404 · id malformado → 400', async () => {
+  it('sem sessão → 401 · inexistente → 404 · id malformado → 400', async () => {
     const { autor, post } = await cenario();
     const alvo = await comentarioDe('leitor4@exemplo.com', post.id);
 
@@ -214,7 +220,7 @@ describe('DELETE /comments/:id (apagar o próprio)', () => {
     const inexistente = await autor.agent.delete('/comments/999999').set(asJson);
     const malformado = await autor.agent.delete('/comments/abc').set(asJson);
 
-    expect(semSessao.status).toBe(302);
+    expect(semSessao.status).toBe(401);
     expect(inexistente.status).toBe(404);
     expect(malformado.status).toBe(400);
   });
@@ -355,14 +361,14 @@ describe('PATCH /comments/:id (editar o próprio comentário — atividade 7)', 
     expect(malformado.status).toBe(400);
   });
 
-  it('sem sessão → 302 /login · inexistente → 404', async () => {
+  it('sem sessão → 401 · inexistente → 404', async () => {
     const { autor, post } = await cenario();
     const alvo = await comentarioDo('leitor5@exemplo.com', post.id);
 
     const semSessao = await request(app).patch(`/comments/${alvo.commentId}`).set(asJson).send({ content: 'x' });
     const inexistente = await autor.agent.patch('/comments/999999').set(asJson).send({ content: 'x' });
 
-    expect(semSessao.status).toBe(302);
+    expect(semSessao.status).toBe(401);
     expect(inexistente.status).toBe(404);
   });
 

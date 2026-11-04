@@ -26,9 +26,16 @@ export function createSessionMiddleware(): ReturnType<typeof session> {
     // de ambiente/secret manager — nunca hard-coded como aqui.
     secret: process.env.SESSION_SECRET ?? 'aula05-segredo-de-desenvolvimento',
     resave: false, // não regrava a sessão no store se nada mudou
-    saveUninitialized: true, // não cria sessão para visitantes que nunca logaram
+    // `false`: NÃO criar sessão (nem cookie) para quem só visitou. Com `true`,
+    // todo visitante anônimo ganhava uma entrada no store — e, como o store é
+    // `MemoryStore`, isso é vazamento de memória num processo longo.
+    saveUninitialized: false,
     cookie: {
       httpOnly: true, // JavaScript no navegador não consegue ler o cookie (mitiga XSS)
+      // `lax` explícito: o browser já trata esse como o default, mas deixar a
+      // proteção como consequência de um default não documentado é frágil —
+      // declarado aqui, é uma garantia da aplicação contra POST cross-site.
+      sameSite: 'lax',
       maxAge: 1000 * 60 * 60 * 24, // 24h
     },
   };

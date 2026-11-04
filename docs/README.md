@@ -54,6 +54,9 @@ entre si; (2) mostrar que o Prisma é a única porta para o banco; (3) mostrar q
 * **Identidade vem da sessão, nunca do corpo.** `authorId`, `userId` e `followerId` são lidos de
   `req.session.userId` na borda e passados como parâmetro ao Controller; o valor do corpo é ignorado
   (há teste disso em `comments.routes.test.ts`).
+* **`requireAuth` responde ao cliente, não só ao navegador.** Sem sessão, navegação recebe `302 /login`
+  e `fetch` recebe `401` com JSON — senão o `fetch` segue o redirect, recebe a página de login com
+  `200` e falha no `res.json()`, mostrando "não foi possível" quando o certo é "sessão expirou".
 * **Toda rota de escrita serve dois clientes** (`ADR-0004`): JSON quando o `fetch` manda
   `Accept: application/json`, redirect quando é `<form>`. Quem adiciona interação nova implementa os
   dois caminhos — e, se a ação precisa de verbo que `<form>` não faz (DELETE, PATCH), ganha também

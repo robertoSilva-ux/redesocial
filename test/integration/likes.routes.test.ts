@@ -35,13 +35,16 @@ async function setup(email: string) {
 }
 
 describe('POST /posts/:id/like (curtir/descurtir pelo formulário ou fetch)', () => {
-  it('sem sessão, redireciona para /login (requireAuth)', async () => {
+  it('sem sessão: 401 para o fetch, 302 /login para o formulário', async () => {
     const autor = await setup('autor@exemplo.com');
 
-    const res = await request(app).post(`/posts/${autor.postId}/like`).set(asJson);
+    const fetch = await request(app).post(`/posts/${autor.postId}/like`).set(asJson);
+    const formulario = await request(app).post(`/posts/${autor.postId}/like`).type('form');
 
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/login');
+    expect(fetch.status).toBe(401);
+    expect(fetch.body.error).toMatch(/Autenticação necessária/);
+    expect(formulario.status).toBe(302);
+    expect(formulario.headers.location).toBe('/login');
   });
 
   it('curte e devolve o estado novo em JSON', async () => {
